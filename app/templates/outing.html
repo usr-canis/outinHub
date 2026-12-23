@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import scene, toggle, described, problem with context %}
+{% block title %}{{ o.title }} - OutinHub{% endblock %}
+{% block head %}{% if o.lat is not none %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='map.js') }}" defer></script>
+{% endif %}{% endblock %}
+{% block main %}
+{% set hosting = user and o.host_id == user.id %}
+<p class="back"><a href="{{ url_for('main.explore') }}">All activities</a></p>
+<article class="outing">
+  <div class="outing-head">
+    <div>
+      <h1>{{ o.title }}</h1>
+      <p class="lead">{{ KINDS[o.kind] }} with {{ o.host }}</p>
+      {% if o.cancelled %}<p class="note warn">This outing was cancelled by the host.</p>
+      {% elif o.is_past %}<p class="note">This outing is over.</p>
+      {% elif o.is_sample %}<p class="note">This is a sample outing, not a real plan. You can save it, but there is nobody to meet.</p>{% endif %}
+      <dl class="facts">
+        <div><dt>When</dt><dd><time datetime="{{ o.starts_at|replace(' ', 'T') }}">{{ o.starts_at|day }}, {{ o.starts_at|clock }}</time><span class="muted"> local time</span></dd></div>
+        <div><dt>Meet at</dt><dd>{{ o.place }}</dd></div>
+        {% if o.notes %}<div><dt>Good to know</dt><dd class="prose">{{ o.notes }}</dd></div>{% endif %}
+        {% if not o.is_sample %}
+        <div><dt>Going</dt><dd>
+          {%- if user %}{{ o.host }} (host){% for p in people %}, {{ p.username }}{% endfor %}
+          {%- else %}The host{% if people %} and {{ people|length }} more{% endif %}{% endif -%}
+        </dd></div>
+        {% endif %}
+      </dl>
+      <div class="actions">
+        {% if hosting %}
+          <a class="button" href="{{ url_for('main.edit', outing_id=o.id) }}">Edit</a>
+          {% if o.cancelled %}{{ toggle(url_for('main.cancel', outing_id=o.id), false, 'Put it back on') }}
+          {% elif not o.is_past %}{{ toggle(url_for('main.cancel', outing_id=o.id), true, 'Cancel outing') }}{% endif %}
+        {% else %}
+          {% if o.joined %}{{ toggle(url_for('main.join', outing_id=o.id), false, 'Leave') }}
+          {% elif not (o.is_sample or o.cancelled or o.is_past) %}{{ toggle(url_for('main.join', outing_id=o.id), true, 'Join', 'primary') }}{% endif %}
+          {% if o.saved %}{{ toggle(url_for('main.save', outing_id=o.id), false, 'Remove from saved') }}
+          {% else %}{{ toggle(url_for('main.save', outing_id=o.id), true, 'Save for later', 'primary' if o.is_sample else '') }}{% endif %}
+          {% if not o.is_sample %}<a class="button" href="#reach-out">Reach out</a>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {{ scene(o.kind) }}
+  </div>
+
+  {% if o.lat is not none %}
+  <section>
+    <h2>Meeting point</h2>
+    <div id="map" class="map" data-lat="{{ o.lat }}" data-lon="{{ o.lon }}" data-label="{{ o.place }}" hidden></div>
+    <p class="map-error" id="map-error" hidden>The map could not load. The link below still works.</p>
+    <p><a href="https://www.openstreetmap.org/?mlat={{ o.lat }}&amp;mlon={{ o.lon }}#map=15/{{ o.lat }}/{{ o.lon }}" rel="noopener">Open in OpenStreetMap</a></p>
+  </section>
+  {% endif %}
+
+  {% if not o.is_sample %}
+  <section id="reach-out">
+    <h2>{{ 'Messages' if hosting else 'Reach out' }}</h2>
+    {% if messages %}
+    <ol class="messages">
+      {% for m in messages %}
+      <li>
+        <p class="muted"><strong>{{ m.username }}</strong>{% if m.user_id == o.host_id %} (host){% endif %}, <time datetime="{{ m.created_at|replace(' ', 'T') }}Z">{{ m.created_at|day }}, {{ m.created_at|clock }} UTC</time></p>
+        <p class="prose">{{ m.body }}</p>
+        {% if user and m.user_id == user.id %}
+        <form method="post" action="{{ url_for('main.delete_message', outing_id=o.id, message_id=m.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="textbutton">Delete</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted">No messages yet.{% if not hosting %} Ask {{ o.host }} anything about the plan.{% endif %}</p>{% endif %}
+    {% if user %}
+    <form method="post" action="{{ url_for('main.reach_out', outing_id=o.id) }}#reach-out" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="body">{{ 'Your reply' if hosting else 'Your message' }}</label>
+        <p class="hint" id="body-hint">Everyone can read this, so leave out phone numbers and home addresses.</p>
+        <textarea id="body" name="body" rows="3" maxlength="500" required{{ described('body', true, {'body': error}) }}>{{ draft }}</textarea>
+        {{ problem('body', {'body': error}) }}
+      </div>
+      <button class="button">Post message</button>
+    </form>
+    {% else %}<p><a href="{{ url_for('auth.login', next=url_for('main.outing', outing_id=o.id)) }}">Log in</a> to write a message.</p>{% endif %}
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

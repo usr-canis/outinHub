@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import field, described, problem with context %}
+{% block title %}{{ 'Edit activity' if o else 'Add activity' }} - OutinHub{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', filename='map.js') }}" defer></script>
+{% endblock %}
+{% block main %}
+<div class="narrow">
+<h1>{{ 'Edit activity' if o else 'Add activity' }}</h1>
+{% if errors %}<p class="note warn" role="alert">Not saved yet. Fix the marked fields and send it again.</p>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {{ field('title', 'Name', form, errors, required=true, minlength=3, maxlength=80, placeholder='Sunrise walk to the ridge') }}
+  <div class="field">
+    <label for="kind">Activity</label>
+    <select id="kind" name="kind" required{{ described('kind', '', errors) }}>
+      <option value="">Pick one</option>
+      {% for slug, label in KINDS.items() %}<option value="{{ slug }}"{% if slug == form.get('kind') %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    {{ problem('kind', errors) }}
+  </div>
+  <div class="pair">
+    {{ field('date', 'Date', form, errors, type='date', required=true) }}
+    {{ field('time', 'Start time there', form, errors, type='time', required=true) }}
+  </div>
+  {{ field('place', 'Meet at', form, errors, hint='A public spot people can find, not a home address.', required=true, minlength=3, maxlength=120) }}
+  <div class="field">
+    <label for="notes">Good to know (optional)</label>
+    <p class="hint" id="notes-hint">What to bring, how hard it is, how long it takes.</p>
+    <textarea id="notes" name="notes" rows="4" maxlength="1000"{{ described('notes', true, errors) }}>{{ form.get('notes') or '' }}</textarea>
+    {{ problem('notes', errors) }}
+  </div>
+  <fieldset>
+    <legend>Pin on the map (optional)</legend>
+    <p class="hint" id="pin-hint" hidden>Click the map to drop the pin, or type the numbers.</p>
+    <div id="map" class="map" data-pick hidden></div>
+    <p class="map-error" id="map-error" hidden>The map could not load. You can still type the numbers, or leave them empty.</p>
+    <div class="pair">
+      {{ field('lat', 'Latitude', form, errors, inputmode='text', autocomplete='off') }}
+      {{ field('lon', 'Longitude', form, errors, inputmode='text', autocomplete='off') }}
+    </div>
+    <button type="button" class="textbutton" id="clear-pin" hidden>Remove pin</button>
+  </fieldset>
+  <div class="actions">
+    <button class="button primary">{{ 'Save changes' if o else 'Post activity' }}</button>
+    <a class="button" href="{{ url_for('main.outing', outing_id=o.id) if o else url_for('main.dashboard') }}">{{ 'Discard changes' if o else 'Cancel' }}</a>
+  </div>
+</form>
+</div>
+{% endblock %}

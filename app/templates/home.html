@@ -1,31 +1,32 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='hstyle.css') }}">
-  <title>OutinHub - Home</title>
-</head>
-
-<body>
-  <header>
-    <div class="header-content">
-      <h1>OutinHub</h1>
-    </div>
-  </header>
-  <div class="container">
-    <div class="content">
-      <div class="text">
-        <h2>Welcome to OutinHub!</h2>
-        <p>Join our community and discover exciting outdoor activities organized by fellow adventurers.</p>
-      </div>
-      <div class="buttons">
-        <a href="{{ url_for('signup') }}" class="button">Sign Up</a>
-        <a href="{{ url_for('login') }}" class="button">Login</a>
-      </div>
+{% extends 'base.html' %}
+{% from '_macros.html' import row, scene with context %}
+{% block title %}OutinHub: outdoor activities with fellow adventurers{% endblock %}
+{% block main %}
+<section class="hero">
+  <div>
+    <h1>Go outside with people who are already going</h1>
+    <p class="lead">Discover outdoor activities organized by fellow adventurers, join one, or post your own.</p>
+    <div class="actions">
+      <a class="button primary" href="{{ url_for('main.explore') }}">Explore activities</a>
+      <a class="button" href="{{ url_for('main.add') if user else url_for('auth.signup') }}">{{ 'Add activity' if user else 'Sign up' }}</a>
     </div>
   </div>
-</body>
+  <div class="scene hero-scene" data-kind="hero"><img src="{{ url_for('static', filename='img/hero.webp') }}" width="1200" height="625" alt="Three campers cooking over a fire beside a blue tent"></div>
+</section>
 
-</html>
+{% if soon %}
+<section>
+  <h2>Leaving soon</h2>
+  <ul class="rows">{% for o in soon %}{{ row(o, show_day=true) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section>
+  <h2>Pick by activity</h2>
+  <ul class="kinds">
+    {% for slug, label in KINDS.items() if slug != 'other' %}
+    <li><a href="{{ url_for('main.explore', kind=slug) }}">{{ scene(slug) }}{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

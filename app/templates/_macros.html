@@ -1,0 +1,44 @@
+{% macro scene(kind) %}<span class="scene" data-kind="{{ kind }}"><img src="{{ url_for('static', filename='img/' ~ kind ~ '.webp') }}" alt="" loading="lazy"></span>{% endmacro %}
+
+{% macro row(o, show_day=false, level='h3') %}
+<li class="row{% if o.cancelled %} off{% endif %}">
+  {{ scene(o.kind) }}
+  <div class="row-text">
+    <{{ level }}><a href="{{ url_for('main.outing', outing_id=o.id) }}">{{ o.title }}</a></{{ level }}>
+    <p><time datetime="{{ o.starts_at|replace(' ', 'T') }}">{% if show_day %}{{ o.starts_at|day }}, {% endif %}{{ o.starts_at|clock }}</time> at {{ o.place }}</p>
+    <p class="muted">{{ KINDS[o.kind] }} with {{ o.host }}
+      {%- if o.joined_count %}, {{ o.joined_count }} joined{% endif %}
+      {%- if user and o.host_id == user.id and o.message_count %}, {{ o.message_count }} message{{ '' if o.message_count == 1 else 's' }}{% endif %}</p>
+    {% if o.cancelled %}<span class="tag warn">Cancelled</span>{% endif %}
+    {% if o.is_sample %}<span class="tag">Sample</span>{% endif %}
+  </div>
+  {{ caller() if caller }}
+</li>
+{% endmacro %}
+
+{% macro field(name, label, form, errors, type='text', hint='') %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  <input type="{{ type }}" id="{{ name }}" name="{{ name }}"
+    {%- if type != 'password' %} value="{{ form.get(name) if form.get(name) is not none else '' }}"{% endif %}
+    {{- described(name, hint, errors) }} {{ kwargs|xmlattr }}>
+  {{ problem(name, errors) }}
+</div>
+{% endmacro %}
+
+{% macro described(name, hint, errors) -%}
+{%- if hint or errors.get(name) %} aria-describedby="{% if hint %}{{ name }}-hint {% endif %}{% if errors.get(name) %}{{ name }}-error{% endif %}"{% endif %}
+{%- if errors.get(name) %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+
+{% macro problem(name, errors) %}{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+
+{% macro toggle(action, on, label, style='', source='') %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="on" value="{{ 1 if on else 0 }}">
+  {% if source %}<input type="hidden" name="from" value="{{ source }}">{% endif %}
+  <button class="button {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}

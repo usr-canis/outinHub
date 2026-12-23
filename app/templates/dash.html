@@ -1,31 +1,42 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='dash.css') }}">
-  <title>OutinHub - Dashboard</title>
-</head>
-
-<body>
-  <header>
-    <div class="header-content">
-      <h1>OutinHub</h1>
-    </div>
-  </header>
-  <div class="container">
-    <div class="content">
-      <div class="text">
-        <h2>Welcome, {{ username }}!</h2>
-        <p>Good to see you again sup? what's your plan ?</p>
-      </div>
-      <div class="buttons">
-        <a href="NULL" class="button">Add Activity</a>
-        <a href="{{ url_for('explore') }}" class="button">Explore Activities</a>
-      </div>
-    </div>
+{% extends 'base.html' %}
+{% from '_macros.html' import row, toggle with context %}
+{% block title %}Dashboard - OutinHub{% endblock %}
+{% block main %}
+<div class="pagehead">
+  <div>
+    <h1>Welcome, {{ user.username }}!</h1>
+    <p class="lead">Good to see you again. Sup? What's your plan?</p>
   </div>
-</body>
+  <div class="actions">
+    <a class="button primary" href="{{ url_for('main.add') }}">Add activity</a>
+    <a class="button" href="{{ url_for('main.explore') }}">Explore activities</a>
+  </div>
+</div>
 
-</html>
+<section aria-labelledby="going">
+  <h2 id="going">Going</h2>
+  {% if going %}<ul class="rows">{% for o in going %}{{ row(o, show_day=true) }}{% endfor %}</ul>
+  {% else %}<p class="muted">You have not joined anything yet. Press Join on an outing and it lands here.</p>{% endif %}
+</section>
+
+<section aria-labelledby="hosting">
+  <h2 id="hosting">Hosting</h2>
+  {% if hosting %}<ul class="rows">{% for o in hosting %}{{ row(o, show_day=true) }}{% endfor %}</ul>
+  {% else %}<p class="muted">You are not hosting anything. Add an activity and other people can join you.</p>{% endif %}
+</section>
+
+<section aria-labelledby="saved">
+  <h2 id="saved">Saved for later</h2>
+  {% if saved %}<ul class="rows">{% for o in saved %}
+    {% call row(o, show_day=true) %}<div class="row-action">{{ toggle(url_for('main.save', outing_id=o.id), false, 'Remove<span class="sr"> %s from saved</span>'|safe|format(o.title), source='dashboard') }}</div>{% endcall %}
+  {% endfor %}</ul>
+  {% else %}<p class="muted">Nothing saved. Use “Save for later” when you are not sure yet.</p>{% endif %}
+</section>
+
+{% if past %}
+<details>
+  <summary>Past outings ({{ past|length }})</summary>
+  <ul class="rows">{% for o in past %}{{ row(o, show_day=true) }}{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}
